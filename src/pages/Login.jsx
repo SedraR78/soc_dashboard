@@ -17,8 +17,8 @@ export function Login() {
     setError('');
     try {
       const response = await axios.post(`${API_URL}/api/auth/login`, { email, password });
-      localStorage.setItem('soc_token', response.data.token);
-      localStorage.setItem('soc_user', JSON.stringify(response.data.user));
+      sessionStorage.setItem('token', response.data.token);
+      sessionStorage.setItem('user', JSON.stringify(response.data.user));
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');
@@ -32,7 +32,6 @@ export function Login() {
       <div style={{ background: 'rgba(30, 41, 59, 0.8)', padding: '40px', borderRadius: '12px', border: '1px solid rgba(148, 163, 184, 0.2)', width: '100%', maxWidth: '400px' }}>
         <h1 style={{ textAlign: 'center', color: '#f1f5f9', marginBottom: '8px', fontSize: '28px', fontWeight: '700' }}>Holberton SOC</h1>
         <p style={{ textAlign: 'center', color: '#94a3b8', marginBottom: '30px' }}>Cyber Threat Intelligence Dashboard</p>
-
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: '20px' }}>
             <label style={{ color: '#94a3b8', display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '600' }}>Email</label>
@@ -44,15 +43,12 @@ export function Login() {
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
               style={{ width: '100%', padding: '12px', background: '#1e293b', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '6px', color: '#f1f5f9', fontSize: '14px', boxSizing: 'border-box' }} />
           </div>
-
           {error && <div style={{ color: '#ef4444', marginBottom: '20px', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '6px', fontSize: '14px' }}>{error}</div>}
-
           <button type="submit" disabled={loading}
             style={{ width: '100%', padding: '12px', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: '600', fontSize: '14px', opacity: loading ? 0.7 : 1 }}>
             {loading ? 'Loading...' : 'Login'}
           </button>
         </form>
-
         <p style={{ textAlign: 'center', color: '#64748b', marginTop: '20px', fontSize: '12px' }}>
           analyst@holberton.io / Holberton2024!
         </p>

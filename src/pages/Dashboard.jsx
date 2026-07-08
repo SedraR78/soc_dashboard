@@ -5,11 +5,16 @@ import { AlertTable } from '../components/AlertTable';
 import { Chart } from '../components/Chart';
 import { KPICards } from '../components/KPICards';
 import { Map } from '../components/Map';
+import { useAuth } from '../hooks/useAuth';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
 
 export function Dashboard() {
   const navigate = useNavigate();
+  const token = useAuth();
+  
+  if (!token) return null;
+
   const [kpis, setKpis] = useState({ failedLogins: 0, suspiciousIPs: 0, attacksDetected: 0, detectionRate: '0%', lastUpdated: new Date().toISOString() });
   const [alerts, setAlerts] = useState([]);
   const [chartData, setChartData] = useState({ labels: [], datasets: [] });
@@ -23,22 +28,30 @@ export function Dashboard() {
 
   const fetchDashboard = async () => {
     try {
-      const token = localStorage.getItem('soc_token');
-      if (!token) { window.location.href = '/'; return; }
+      const token = sessionStorage.getItem('token');  
+      if (!token) { window.location.href = '/login'; return; }
+      
       const response = await axios.get(`${API_URL}/api/dashboard`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      
       setKpis(response.data.kpis || {});
       setAlerts(response.data.alerts || []);
       setChartData(response.data.chartData || {});
     } catch (err) {
-      if (err.response?.status === 401) { localStorage.clear(); window.location.href = '/'; }
+      if (err.response?.status === 401) { 
+        sessionStorage.clear();  
+        window.location.href = '/login'; 
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = () => { localStorage.clear(); window.location.href = '/'; };
+  const handleLogout = () => { 
+    sessionStorage.removeItem('token');  
+    window.location.href = '/login'; 
+  };
 
   const navButtons = [
     { label: 'Terminal', path: '/terminal', color: '#3b82f6' },
@@ -56,7 +69,7 @@ export function Dashboard() {
           <h1 style={{ color: '#f1f5f9', fontSize: '32px', fontWeight: '700', margin: 0 }}>SOC Dashboard</h1>
           <button onClick={handleLogout} style={{ padding: '10px 20px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Logout</button>
         </div>
-
+        
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '40px' }}>
           {navButtons.map((btn, i) => (
             <button key={i} onClick={() => navigate(btn.path)}
@@ -69,10 +82,12 @@ export function Dashboard() {
         </div>
 
         <KPICards data={kpis} />
+        
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '30px' }}>
           <AlertTable alerts={alerts} />
           <Chart data={chartData} />
         </div>
+
         <div style={{ marginTop: '30px' }}><Map /></div>
       </div>
     </div>
