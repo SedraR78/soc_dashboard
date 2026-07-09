@@ -3,51 +3,31 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { useAuth } from '../hooks/useAuth';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
 
 export function ReportsPage() {
+  const token = useAuth();
+  
+  if (!token) return null;
+
   const navigate = useNavigate();
   const reportRef = useRef(null);
   const [incidents, setIncidents] = useState([]);
+  const [incidentTypes, setIncidentTypes] = useState([]);
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [loading, setLoading] = useState(true);
   const [report, setReport] = useState(null);
 
-  const incidentDetails = {
-    'SSH Brute Force': {
-      description: 'Unauthorized SSH login attempts detected from external IP. Multiple failed authentication attempts indicate potential credential brute force attack.',
-      recommendation: 'Implement IP blocking, enable MFA, review SSH logs',
-      affectedServices: 'SSH Service (Port 22)',
-      impactLevel: 'HIGH'
-    },
-    'Port Scan': {
-      description: 'Network reconnaissance detected. Attacker scanning for open ports to identify vulnerabilities and available services.',
-      recommendation: 'Monitor firewall rules, implement port filtering, enable intrusion detection',
-      affectedServices: 'Multiple Ports',
-      impactLevel: 'MEDIUM'
-    },
-    'SQL Injection': {
-      description: 'SQL injection attack detected on web application endpoint. Attacker attempting to manipulate database queries to extract or modify data.',
-      recommendation: 'Patch application, implement input validation, use parameterized queries',
-      affectedServices: 'Web Application API',
-      impactLevel: 'CRITICAL'
-    },
-    'DDoS Attack': {
-      description: 'Distributed Denial of Service attack flooding server with traffic. Service availability compromised due to excessive concurrent connections.',
-      recommendation: 'Enable DDoS protection, implement rate limiting, scale infrastructure',
-      affectedServices: 'Web Server (Port 80/443)',
-      impactLevel: 'CRITICAL'
-    }
-  };
-
   useEffect(() => {
     fetchIncidents();
+    fetchIncidentTypes();
   }, []);
 
   const fetchIncidents = async () => {
     try {
-      const token = localStorage.getItem('soc_token');
+      const token = sessionStorage.getItem('token');
       const response = await axios.get(`${API_URL}/api/dashboard`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -62,8 +42,21 @@ export function ReportsPage() {
     }
   };
 
+  const fetchIncidentTypes = async () => {
+    try {
+      const token = sessionStorage.getItem('token');
+      const response = await axios.get(`${API_URL}/api/reports/incident-types`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setIncidentTypes(response.data.types || []);
+    } catch (err) {
+      console.error('Error fetching incident types:', err);
+    }
+  };
+
   const getIncidentInfo = (incidentType) => {
-    return incidentDetails[incidentType] || {
+    const type = incidentTypes.find(t => t.type === incidentType);
+    return type || {
       description: 'Security incident detected during system monitoring.',
       recommendation: 'Review incident logs and implement appropriate security measures',
       affectedServices: 'System Services',

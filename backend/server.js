@@ -21,7 +21,6 @@ const app = express();
 const PORT = process.env.PORT || 8001;
 const JWT_SECRET = process.env.JWT_SECRET || 'holberton_soc_secret_2026';
 
-// HTTPS redirect + security headers
 app.use((req, res, next) => {
   const protocol = req.secure || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
   if (protocol === 'http' && process.env.NODE_ENV === 'production') {
@@ -48,7 +47,6 @@ const idsService = new IDSService();
 const threatAnalysisService = new ThreatAnalysisService(idsService);
 const reportService = new ReportService(threatAnalysisService, idsService);
 const terminalService = new TerminalService(threatAnalysisService);
-
 const authMW = authMiddleware(authService);
 
 app.use('/api/auth', authRoutes(authService));
@@ -56,7 +54,7 @@ app.use('/api/dashboard', dashboardRoutes(db, authMW));
 app.use('/api/threats', threatsRoutes(threatAnalysisService, authMW));
 app.use('/api/ids', idsRoutes(db, authMW));
 app.use('/api/red-team', redteamRoutes(db, authMW));
-app.use('/api/reports', reportRoutes(reportService, authMW));
+app.use('/api/reports', reportRoutes(db, authMW));
 app.use('/api/terminal', terminalRoutes(terminalService, authMW));
 
 app.get('/health', (req, res) => {

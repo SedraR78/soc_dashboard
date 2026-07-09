@@ -33,6 +33,17 @@ db.serialize(() => {
     )
   `);
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS incident_types (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT UNIQUE NOT NULL,
+      description TEXT NOT NULL,
+      recommendation TEXT NOT NULL,
+      affectedServices TEXT NOT NULL,
+      impactLevel TEXT NOT NULL
+    )
+  `);
+
   db.get(`SELECT * FROM users WHERE email = 'analyst@holberton.io'`, (err, row) => {
     if (!row) {
       const hashedPassword = bcryptjs.hashSync('Holberton2024!', 10);
@@ -67,6 +78,59 @@ db.serialize(() => {
         );
       });
       console.log('✅ Mock incidents populated');
+    }
+  });
+
+  db.get(`SELECT COUNT(*) as count FROM incident_types`, (err, result) => {
+    if (result && result.count === 0) {
+      const incidentTypes = [
+        {
+          type: 'SSH Brute Force',
+          description: 'Unauthorized SSH login attempts detected from external IP. Multiple failed authentication attempts indicate potential credential brute force attack.',
+          recommendation: 'Implement IP blocking, enable MFA, review SSH logs',
+          affectedServices: 'SSH Service (Port 22)',
+          impactLevel: 'HIGH'
+        },
+        {
+          type: 'Port Scan',
+          description: 'Network reconnaissance detected. Attacker scanning for open ports to identify vulnerabilities and available services.',
+          recommendation: 'Monitor firewall rules, implement port filtering, enable intrusion detection',
+          affectedServices: 'Multiple Ports',
+          impactLevel: 'MEDIUM'
+        },
+        {
+          type: 'SQL Injection',
+          description: 'SQL injection attack detected on web application endpoint. Attacker attempting to manipulate database queries to extract or modify data.',
+          recommendation: 'Patch application, implement input validation, use parameterized queries',
+          affectedServices: 'Web Application API',
+          impactLevel: 'CRITICAL'
+        },
+        {
+          type: 'DDoS Attack',
+          description: 'Distributed Denial of Service attack flooding server with traffic. Service availability compromised due to excessive concurrent connections.',
+          recommendation: 'Enable DDoS protection, implement rate limiting, scale infrastructure',
+          affectedServices: 'Web Server (Port 80/443)',
+          impactLevel: 'CRITICAL'
+        },
+        {
+          type: 'Malware Detection',
+          description: 'Malicious software detected on system. Potential data exfiltration, system compromise, or lateral movement vector.',
+          recommendation: 'Isolate infected system, run antivirus scan, analyze process memory, restore from clean backup',
+          affectedServices: 'System (All Services)',
+          impactLevel: 'CRITICAL'
+        }
+      ];
+
+      incidentTypes.forEach(type => {
+        db.run(
+          `INSERT INTO incident_types (type, description, recommendation, affectedServices, impactLevel) VALUES (?, ?, ?, ?, ?)`,
+          [type.type, type.description, type.recommendation, type.affectedServices, type.impactLevel],
+          (err) => {
+            if (err) console.error('Incident type insert error:', err);
+          }
+        );
+      });
+      console.log('✅ Incident types populated');
     }
   });
 });
