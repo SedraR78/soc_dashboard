@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 
 export function useAuth() {
   const navigate = useNavigate();
-  const token = sessionStorage.getItem('token');
-  
+
   useEffect(() => {
+    const token = sessionStorage.getItem('token');
     if (!token) {
-      navigate('/login', { replace: true });
+      navigate('/login');
     }
-  }, [token, navigate]);
-  
+  }, [navigate]);
+
+  const token = sessionStorage.getItem('token');
   return token;
 }

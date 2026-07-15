@@ -1,15 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../hooks/useAuth';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
 
 export function RedTeamPage() {
   const navigate = useNavigate();
+  const token = useAuth();
   const [selectedAttack, setSelectedAttack] = useState('ssh');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [log, setLog] = useState(['[*] Red Team Module Initialized', '[*] Waiting for orders...']);
+
+  useEffect(() => {
+    if (!token) {
+      navigate('/login');
+    }
+  }, [token, navigate]);
 
   const attacks = [
     { id: 'ssh', label: 'SSH Brute Force', color: '#10b981', desc: 'Test SSH authentication security' },
@@ -117,7 +125,7 @@ Server response rate critical - service degraded` }
     }
 
     try {
-      const token = localStorage.getItem('soc_token');
+      const token = sessionStorage.getItem('token');
       if (!token) {
         newLog.push('[-] Error: No authentication token found');
         setLog([...newLog]);
@@ -139,6 +147,8 @@ Server response rate critical - service degraded` }
       setLoading(false);
     }
   };
+
+  if (!token) return null;
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', padding: '40px 24px', fontFamily: "'Inter', sans-serif" }}>

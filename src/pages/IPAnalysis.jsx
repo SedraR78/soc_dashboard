@@ -1,16 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../hooks/useAuth';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
 
 export function IPAnalysisPage() {
   const navigate = useNavigate();
+  const token = useAuth();
   const [ipInput, setIpInput] = useState('192.168.1.105');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [selectedIP, setSelectedIP] = useState(null);
   const [scanPhase, setScanPhase] = useState('select');
+
+  useEffect(() => {
+    if (!token) {
+      navigate('/login');
+    }
+  }, [token, navigate]);
 
   const attackerIPs = [
     { ip: '203.0.113.42', country: 'Russia', attacks: 5, dangerScore: 95, status: 'CRITICAL' },
@@ -86,6 +94,8 @@ export function IPAnalysisPage() {
     }
   };
 
+  if (!token) return null;
+
   const analyzeIP = async () => {
     if (!selectedIP) {
       alert('Select an attacker IP first!');
@@ -100,7 +110,7 @@ export function IPAnalysisPage() {
     const data = ipData[selectedIP];
     
     try {
-      const token = localStorage.getItem('soc_token');
+      const token = sessionStorage.getItem('token');
       const response = await axios.get(`${API_URL}/api/threats/ip/${selectedIP}`,
         { headers: { 'Authorization': `Bearer ${token}` } }
       );
@@ -141,7 +151,7 @@ export function IPAnalysisPage() {
     };
 
     try {
-      const token = localStorage.getItem('soc_token');
+      const token = sessionStorage.getItem('token');
       await axios.get(`${API_URL}/api/threats/ip/${ipInput}`,
         { headers: { 'Authorization': `Bearer ${token}` } }
       );

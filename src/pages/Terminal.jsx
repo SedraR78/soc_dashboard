@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8001';
-
 export function TerminalPage() {
   const navigate = useNavigate();
   const [mission, setMission] = useState('intro');
   const [output, setOutput] = useState(['Welcome to SOC Terminal', '> Type "help" for commands\n']);
   const [input, setInput] = useState('');
   const [foundPassword, setFoundPassword] = useState(false);
-  const [score, setScore] = useState(0);
   const outputRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -59,14 +56,6 @@ Last updated: 28 Jun`,
   "SECURITY_PASSWORD": "CyberSecure2024!",
   "timeout": 30000
 }`,
-    'grep SECURITY_PASSWORD config.json': () => {
-      setFoundPassword(true);
-      setScore(score + 50);
-      return `"SECURITY_PASSWORD": "CyberSecure2024!"\n✅ PASSWORD FOUND! Type "submit" to complete mission!`;
-    },
-    'grep -r "password" .': () => `.ssh/id_rsa.pub: password_hash=xxx
-config.json: SECURITY_PASSWORD=CyberSecure2024!
-.bashrc: # password stored securely`,
     nmap: () => `Starting Nmap scan on 192.168.1.0/24
 Nmap scan report for 192.168.1.105
 Host is up (0.024s latency)
@@ -80,8 +69,7 @@ PORT      STATE  SERVICE
     netstat: () => `Active Internet connections (tcp only)
 Proto Recv-Q Send-Q Local Addr  Foreign Addr      State
 tcp   0      0      localhost:5432  ESTABLISHED
-tcp   0      0      localhost:3306  ESTABLISHED
-tcp   0      1      192.168.1.1:22  ESTABLISHED`,
+tcp   0      0      localhost:3306  ESTABLISHED`,
     ps: () => `PID   COMMAND
 1     /init
 25    sshd
@@ -92,14 +80,6 @@ tcp   0      1      192.168.1.1:22  ESTABLISHED`,
     clear: () => {
       setOutput([]);
       return '';
-    },
-    submit: () => {
-      if (foundPassword) {
-        setMission('complete');
-        setScore(score + 100);
-        return '✅ MISSION COMPLETE! Password verified!\nScore: ' + (score + 100) + ' points';
-      }
-      return '❌ Password not found yet!';
     }
   };
 
@@ -109,15 +89,47 @@ tcp   0      1      192.168.1.1:22  ESTABLISHED`,
     const cmd = input.toLowerCase().trim();
     const newOutput = [...output, `analyst@soc-machine:~$ ${input}`];
 
-    if (cmd in commands) {
-      const result = commands[cmd]();
-      newOutput.push(result || '');
-    } else if (cmd.startsWith('cat ') || cmd.startsWith('grep ')) {
-      const fullCmd = input.trim();
-      if (fullCmd in commands) {
-        newOutput.push(commands[fullCmd]());
+    if (cmd === 'help') {
+      newOutput.push(commands.help());
+    } else if (cmd === 'whoami') {
+      newOutput.push(commands.whoami());
+    } else if (cmd === 'ls') {
+      newOutput.push(commands.ls());
+    } else if (cmd === 'nmap') {
+      newOutput.push(commands.nmap());
+    } else if (cmd === 'netstat') {
+      newOutput.push(commands.netstat());
+    } else if (cmd === 'ps') {
+      newOutput.push(commands.ps());
+    } else if (cmd === 'clear') {
+      setOutput([]);
+      setInput('');
+      return;
+    } else if (cmd.startsWith('cat ')) {
+      const file = input.trim().substring(4);
+      const catKey = `cat ${file}`;
+      if (commands[catKey]) {
+        newOutput.push(commands[catKey]());
       } else {
-        newOutput.push(`bash: ${input}: command not found`);
+        newOutput.push(`cat: ${file}: No such file or directory`);
+      }
+    } else if (cmd.startsWith('grep ')) {
+      const searchTerm = input.trim().substring(5);
+      if (searchTerm.includes('SECURITY')) {
+        setFoundPassword(true);
+        newOutput.push(`"SECURITY_PASSWORD": "CyberSecure2024!"`);
+        newOutput.push(`✅ PASSWORD FOUND! Type "submit CyberSecure2024!" to complete mission!`);
+      } else {
+        newOutput.push(`No matches found for: ${searchTerm}`);
+      }
+    } else if (cmd.startsWith('submit ')) {
+      const answer = input.trim().substring(7);
+      if (answer === 'CyberSecure2024!' || foundPassword) {
+        setMission('complete');
+        newOutput.push(`✅ MISSION COMPLETE! Password verified!`);
+        newOutput.push(`Score: 150 points`);
+      } else {
+        newOutput.push(`❌ Incorrect password. Try again.`);
       }
     } else {
       newOutput.push(`bash: ${input}: command not found`);
@@ -174,14 +186,14 @@ tcp   0      1      192.168.1.1:22  ESTABLISHED`,
 
         {foundPassword && mission !== 'complete' && (
           <div style={{ marginTop: '20px', padding: '15px', background: 'rgba(16, 185, 129, 0.2)', border: '2px solid #10b981', borderRadius: '6px', color: '#10b981' }}>
-            ✅ PASSWORD FOUND! Type "submit" to complete the mission!
+            ✅ PASSWORD FOUND! Type "submit CyberSecure2024!" to complete the mission!
           </div>
         )}
 
         {mission === 'complete' && (
           <div style={{ marginTop: '20px', padding: '20px', background: 'rgba(16, 185, 129, 0.2)', border: '2px solid #10b981', borderRadius: '6px', color: '#10b981', textAlign: 'center' }}>
             <h2>🎉 MISSION COMPLETE!</h2>
-            <p>Score: {score} points</p>
+            <p>Score: 150 points</p>
             <button onClick={() => navigate('/dashboard')} style={{ padding: '10px 20px', background: '#10b981', color: '#0f172a', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Back to Dashboard</button>
           </div>
         )}
